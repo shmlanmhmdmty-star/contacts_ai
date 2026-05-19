@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>جهات الاتصال الذكي | Smart Contacts</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&display=swap"
+        rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+    <!-- Background Animation Elements -->
+    <div class="bg-shape shape-1"></div>
+    <div class="bg-shape shape-2"></div>
+    <div class="bg-shape shape-3"></div>
+
+    <!-- Top Left Dark Mode Toggle -->
+    <button id="theme-toggle" class="btn-icon theme-btn-top-left" aria-label="Toggle Dark Mode"
+        title="الوضع الليلي / النهاري">
+        <i class="fa-solid fa-moon"></i>
+    </button>
+
+    <main class="container">
+        <!-- Flash Messages Data (Processed by JS) -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div id="flash-data" style="display: none;">
+            {% for category, message in messages %}
+            <span class="flash-item" data-category="{{ category }}">{{ message }}</span>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        <!-- Section 1: Header -->
+        <header class="app-header glass-panel">
+            <div class="header-icon">
+                <i class="fa-solid fa-address-book"></i>
+            </div>
+            <h1 class="app-title">جهات الاتصال الذكي</h1>
+            <p class="app-description">احفظ، عدّل، وأدر أرقامك بكل سهولة وأمان في منصة واحدة متطورة وفخمة.</p>
+            <div class="stats-badge">
+                <i class="fa-solid fa-users"></i> إجمالي جهات الاتصال: <strong id="total-contacts">{{ total }}</strong>
+            </div>
+        </header>
+
+        <!-- Section 2: Toolbar (Search & Actions) -->
+        <section class="toolbar-section glass-panel">
+            <div class="toolbar-container">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="search-input" placeholder="ابحث عن اسم أو رقم...">
+                </div>
+                <div class="toolbar-actions">
+                    <button class="btn btn-primary" onclick="openAddModal()">
+                        <i class="fa-solid fa-user-plus"></i>
+                        <span>إضافة جديد</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Contacts Grid (Square Cards) -->
+        <section class="contacts-section">
+            {% if contacts %}
+            <div class="contacts-grid square-grid" id="contacts-grid">
+                {% for name, phone in contacts %}
+                <div class="contact-square-card glass-panel" data-name-search="{{ name }}"
+                    data-phone-search="{{ phone }}">
+                    <div class="card-avatar-wrapper">
+                        <div class="avatar contact-avatar square-avatar" data-name="{{ name }}">
+                            <span class="avatar-text">{{ name[0] }}</span>
+                        </div>
+                    </div>
+                    <div class="card-info">
+                        <h3 class="contact-name" title="{{ name }}">{{ name }}</h3>
+                        <p class="contact-phone" dir="ltr">{{ phone }}</p>
+                    </div>
+                    <div class="card-actions-overlay">
+                        <button class="btn-icon btn-edit square-btn"
+                            onclick="openEditModal('{{ name }}', '{{ phone }}')" title="تعديل">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        <a href="/delete/{{ name }}" class="btn-icon btn-delete square-btn" title="حذف"
+                            onclick="return confirm('هل أنت متأكد من حذف {{ name }}؟')">
+                            <i class="fa-solid fa-trash"></i>
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state glass-panel" id="main-empty-state">
+                <div class="empty-icon">
+                    <i class="fa-regular fa-folder-open"></i>
+                </div>
+                <h3>لا توجد جهات اتصال</h3>
+                <p>قم بإضافة جهة اتصالك الأولى باستخدام زر الإضافة أعلاه.</p>
+            </div>
+            {% endif %}
+
+            <!-- No Results State (For Search) -->
+            <div id="no-results" class="empty-state glass-panel" style="display: none;">
+                <div class="empty-icon">
+                    <i class="fa-solid fa-search"></i>
+                </div>
+                <h3>لم يتم العثور على نتائج</h3>
+                <p>لا توجد جهات اتصال مطابقة لبحثك.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>جميع الحقوق محفوظة لدى المهندس محمد شملان &copy; <span id="current-year"></span></p>
+        </div>
+    </footer>
+
+    <!-- WhatsApp Floating Button -->
+    <a href="https://wa.me/967XXXXXXXXX" target="_blank" class="whatsapp-float" aria-label="تواصل عبر الواتساب">
+        <div class="whatsapp-icon-custom">
+            <i class="fa-brands fa-whatsapp"></i>
+        </div>
+    </a>
+
+    <!-- Add Contact Modal -->
+    <div id="addModal" class="modal">
+        <div class="modal-content glass-panel">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-user-plus"></i> إضافة جهة اتصال جديدة</h2>
+                <button class="close-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form action="/add" method="POST" id="add-contact-form" class="contact-form">
+                <div class="input-group">
+                    <i class="fa-solid fa-user"></i>
+                    <input type="text" name="name" id="contact-name-input" placeholder="الاسم الكامل" required>
+                </div>
+                <div class="input-group">
+                    <i class="fa-solid fa-phone"></i>
+                    <input type="text" name="phone" placeholder="رقم الهاتف" required>
+                </div>
+                <div class="input-group file-group">
+                    <i class="fa-solid fa-image"></i>
+                    <input type="file" id="image-upload" accept="image/*" class="file-input">
+                    <label for="image-upload" id="file-label" class="file-label">اختيار صورة (اختياري)</label>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary close-modal-btn">إلغاء</button>
+                    <button type="submit" class="btn btn-primary">حفظ وإضافة</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content glass-panel">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-pen-to-square"></i> تعديل جهة الاتصال</h2>
+                <button class="close-modal"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form action="/update" method="POST" class="contact-form">
+                <input type="hidden" name="name" id="edit-name-hidden">
+                <div class="input-group">
+                    <i class="fa-solid fa-user"></i>
+                    <input type="text" id="edit-name-display" disabled>
+                </div>
+                <div class="input-group">
+                    <i class="fa-solid fa-phone"></i>
+                    <input type="text" name="phone" id="edit-phone" placeholder="الرقم الجديد" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary close-modal-btn">إلغاء</button>
+                    <button type="submit" class="btn btn-primary">حفظ التغييرات</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Central Notification Modal -->
+    <div id="notification-modal" class="notification-overlay">
+        <div class="notification-box glass-panel">
+            <div class="notification-icon" id="notification-icon">
+                <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <h3 class="notification-title" id="notification-title">تم بنجاح</h3>
+            <p class="notification-message" id="notification-message">الرسالة تظهر هنا</p>
+        </div>
+    </div>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+
+</html>
